@@ -1,4 +1,32 @@
-- name: Sync active manuals to Cloudflare R2
+name: Validate Manuals and Sync to R2
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check frontmatter on manuals
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in $(find manuals -type f -name "*.md"); do
+            [ -s "$f" ] || continue
+            for key in "id:" "title:" "department:" "category:" "status:" "effective_date:"; do
+              grep -q "^${key}" "$f" || { echo "Missing ${key} in $f"; exit 1; }
+            done
+          done
+
+  sync-r2:
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Sync active manuals to Cloudflare R2
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
