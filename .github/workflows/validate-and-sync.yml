@@ -8,5 +8,6 @@
         shell: bash
         run: |
           set -euo pipefail
+          python3 -m pip install --quiet awscli
           aws s3 sync manuals/ "s3://${R2_BUCKET}/manuals/" \
             --endpoint-url "${R2_ENDPOINT}"
